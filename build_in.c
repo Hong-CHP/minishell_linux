@@ -1,0 +1,109 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   build_in.c                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: anlamber <marvin@42.fr>                    +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/09/25 12:14:32 by anlamber          #+#    #+#             */
+/*   Updated: 2025/09/25 12:14:39 by anlamber         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "minishell.h"
+#include "libft.h"
+
+int	if_buildin(char *cmd)
+{
+	if (!cmd)
+		return (0);
+	if (ft_strcmp(cmd, "cd") == 0)
+		return (1);
+	if (ft_strcmp(cmd, "echo") == 0)
+		return (1);
+	if (ft_strcmp(cmd, "unset") == 0)
+		return (1);
+	if (ft_strcmp(cmd, "env") == 0)
+		return (1);
+	if (ft_strcmp(cmd, "exit") == 0)
+		return (1);
+	if (ft_strcmp(cmd, "pwd") == 0)
+		return (1);
+	if (ft_strcmp(cmd, "export") == 0)
+		return (1);
+	return (0);
+}
+
+int	builtin_unset(t_varlist **head_var, t_command *cmd_node)
+{
+	t_varlist	*cur;
+	t_varlist	*prev;
+	int			i;
+
+	i = 1;
+	while (i < cmd_node->argc)
+	{
+		cur = *head_var;
+		prev = NULL;
+		while (cur)
+		{
+			if (ft_strcmp(cur->var_data->var, cmd_node->args[i]) == 0
+				&& cur->var_data->exported == 1)
+			{
+				unset_variable(head_var, &cur, &prev);
+				continue ;
+			}
+			prev = cur;
+			cur = cur->next;
+		}
+		i++;
+	}
+	return (0);
+}
+
+int	builtin_export(t_varlist **hd_v, t_command *cmd, int sub_p)
+{
+	t_variable	*var_node;
+	int			i;
+
+	var_node = NULL;
+	if (cmd->argc == 1)
+		print_all_variable_in_list(hd_v);
+	else if (!sub_p)
+	{
+		i = 1;
+		while (i < cmd->argc)
+		{
+			if (process_var_val_export(hd_v, cmd->args[i], var_node, cmd) == 1)
+				return (put_export_err_msg(cmd));
+			i++;
+		}
+	}
+	return (0);
+}
+
+int	execute_builtin(t_varlist **hd_v, t_command *commd, char **ev, int sub_proc)
+{
+	(void)ev;
+	if (!commd || !commd->args)
+		return (0);
+	if (ft_strcmp(commd->args[0], "cd") == 0)
+		return (builtin_cd(commd, hd_v));
+	if (ft_strcmp(commd->args[0], "echo") == 0)
+		return (builtin_echo(commd));
+	if (ft_strcmp(commd->args[0], "export") == 0)
+		return (builtin_export(hd_v, commd, sub_proc));
+	if (ft_strcmp(commd->args[0], "unset") == 0)
+	{
+		if (!commd->args[1] || commd->args[1][0] == '\0')
+			return (0);
+		return (builtin_unset(hd_v, commd));
+	}
+	if (ft_strcmp(commd->args[0], "env") == 0)
+		return (builtin_env(hd_v));
+	if (ft_strcmp(commd->args[0], "exit") == 0)
+		return (builtin_exit(commd));
+	if (ft_strcmp(commd->args[0], "pwd") == 0)
+		return (builtin_pwd());
+	return (1);
+}
